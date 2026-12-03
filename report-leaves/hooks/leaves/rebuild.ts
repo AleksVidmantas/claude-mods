@@ -62,7 +62,7 @@ export function registerLeafRebuild(on: On): void {
     const result = await next(e)
     // Not awaited: a long transcript must not hold up the first prompt.
     void rebuildLeaves($).catch((error: unknown) => {
-      $.ui.toast(`forge-transcript: could not rebuild leaves: ${error instanceof Error ? error.message : String(error)}`)
+      $.ui.toast(`report-leaves: could not rebuild leaves: ${error instanceof Error ? error.message : String(error)}`)
     })
     return result
   })

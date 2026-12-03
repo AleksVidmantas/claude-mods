@@ -10,12 +10,12 @@ import type { Leaf } from '../../types'
  * Every report of this session, oldest first. Change the shape tag when
  * Leaf's fields change: it declines what an earlier version stored.
  */
-const leavesAtom = atom({ plugin: 'forge-transcript', key: 'leaves' } as const, [] as Leaf[], {
+const leavesAtom = atom({ plugin: 'report-leaves', key: 'leaves' } as const, [] as Leaf[], {
   shape: 'leaves-2',
 })
 
 /** Index of the leaf the person last hopped to; null when following the live end. */
-const cursorAtom = atom({ plugin: 'forge-transcript', key: 'cursor' } as const, null as number | null)
+const cursorAtom = atom({ plugin: 'report-leaves', key: 'cursor' } as const, null as number | null)
 
 /**
  * Which bound leaves the transcript viewport shows now, by requestId. Kept in

@@ -1,0 +1,10 @@
+{
+  "name": "report-leaves",
+  "version": "0.1.0",
+  "description": "Hop between Claude's report messages like leaves on a timeline.",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "Aleks Vidmantas"
+  },
+  "license": "MIT"
+}

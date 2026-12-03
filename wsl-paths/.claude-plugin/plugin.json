@@ -1,0 +1,9 @@
+{
+  "name": "wsl-paths",
+  "version": "0.1.0",
+  "description": "Under each line of a reply that names a WSL path, a dim note with its Windows form.",
+  "author": {
+    "name": "Aleks Vidmantas"
+  },
+  "license": "MIT"
+}

@@ -11,7 +11,7 @@ export type Leaf = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'forge-transcript': {
+    'report-leaves': {
       leaves: Shaped<Leaf[]>
       cursor: number | null
     }

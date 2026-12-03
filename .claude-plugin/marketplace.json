@@ -8,9 +8,14 @@
   },
   "plugins": [
     {
-      "name": "forge-transcript",
-      "source": "./forge-transcript",
-      "description": "Hop between Claude's report messages like leaves on a timeline, and see WSL paths in their Windows form."
+      "name": "report-leaves",
+      "source": "./report-leaves",
+      "description": "Hop between Claude's report messages like leaves on a timeline."
+    },
+    {
+      "name": "wsl-paths",
+      "source": "./wsl-paths",
+      "description": "Under each line of a reply that names a WSL path, a dim note with its Windows form."
     }
   ]
 }
