@@ -1,0 +1,10 @@
+{
+  "name": "forge-transcript",
+  "version": "0.1.0",
+  "description": "Hop between Claude's report messages like leaves on a timeline, and see WSL paths in their Windows form.",
+  "types": "./types/index.d.ts",
+  "author": {
+    "name": "Aleks Vidmantas"
+  },
+  "license": "MIT"
+}

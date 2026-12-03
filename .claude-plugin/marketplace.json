@@ -1,0 +1,16 @@
+{
+  "name": "claude-mods",
+  "owner": {
+    "name": "Aleks Vidmantas"
+  },
+  "metadata": {
+    "description": "Mods for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "forge-transcript",
+      "source": "./forge-transcript",
+      "description": "Hop between Claude's report messages like leaves on a timeline, and see WSL paths in their Windows form."
+    }
+  ]
+}
