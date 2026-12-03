@@ -16,6 +16,11 @@
       "name": "wsl-paths",
       "source": "./wsl-paths",
       "description": "Under each line of a reply that names a WSL path, a dim note with its Windows form."
+    },
+    {
+      "name": "md-tool-results",
+      "source": "./md-tool-results",
+      "description": "Tool results that are Markdown drawn formatted, with a button to copy the raw text; what the model reads is unchanged."
     }
   ]
 }

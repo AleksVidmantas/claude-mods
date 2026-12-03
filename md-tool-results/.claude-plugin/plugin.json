@@ -1,0 +1,7 @@
+{
+  "name": "md-tool-results",
+  "version": "0.1.0",
+  "description": "Draw MCP tool results that are markdown as formatted markdown; what the model reads is unchanged.",
+  "author": { "name": "Aleks Vidmantas" },
+  "license": "MIT"
+}
