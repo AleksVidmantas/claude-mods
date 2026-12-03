@@ -1,6 +1,7 @@
 import type { EngineInterface, On } from 'claude-code'
 
 import { MAX_MARKS } from '../constants'
+import { ActiveChainFilter } from './active-chain'
 import { replaceReportMarkdown } from './report-text'
 import { publishViewTop } from './publish'
 import { replaceMarks } from './state'
@@ -13,8 +14,13 @@ export async function rebuildMarks($: EngineInterface): Promise<void> {
   if (path === null) {
     return
   }
+  // Only the branch the screen shows: rows on abandoned branches cannot be jumped to.
+  const chain = new ActiveChainFilter()
+  await forEachLine($, path, line => chain.addLine(line))
   const scanner = new TranscriptMarkScanner()
-  await forEachLine($, path, line => scanner.addLine(line))
+  for (const line of chain.activeLines()) {
+    scanner.addLine(line)
+  }
   const { marks, reportMarkdown } = scanner.finish()
   replaceReportMarkdown(reportMarkdown)
   await replaceMarks($, marks.slice(-MAX_MARKS))

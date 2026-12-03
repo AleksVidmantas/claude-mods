@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2 (2026-12-02)
+
+- Marks come only from the conversation branch the screen shows (the `parentUuid` chain back from the newest row). Messages on abandoned branches (a rewind, a retried request) were listed but could not be jumped to ("nothing under that request") and confused the position.
+- The notch row no longer shrinks under a long caption: squeezed connectors made notches look merged.
+
 ## 0.2.1 (2026-12-02)
 
 - The band follows the viewport: the current notch and the caption track scrolling, not only hops. ‹ › hop relative to the viewport's top edge; the stored cursor is gone, so nothing can disagree with what is on screen. The rules are in the README ("How the band follows you").

@@ -41,19 +41,22 @@ export function registerMarkBand(on: On): void {
       <Box flexDirection="row" width={e.props.bodyColumns}>
         <Button key={BAND_KEY_PREV} plain label={GLYPH_PREV} action={PREV_MARK_ACTION} onPress={() => hopMark($, HOP_OLDER)} />
         <Text> </Text>
-        {model.notches.flatMap((notch, place) => [
-          ...(place === 0 ? [] : [<Text key={`${BAND_KEY_MARK_PREFIX}gap-${notch.rowId}`} dimColor>{NOTCH_CONNECTOR}</Text>]),
-          <Button
-            key={`${BAND_KEY_MARK_PREFIX}${notch.rowId}`}
-            plain
-            dimColor={!notch.isCurrent}
-            label={notch.glyph}
-            onPress={() => jumpToMark($, notch.rowId)}
-          />,
-        ])}
+        {/* Notches never shrink: a squeezed row drops connectors and the timeline reads wrong. */}
+        <Box flexDirection="row" flexShrink={0}>
+          {model.notches.flatMap((notch, place) => [
+            ...(place === 0 ? [] : [<Text key={`${BAND_KEY_MARK_PREFIX}gap-${notch.rowId}`} dimColor>{NOTCH_CONNECTOR}</Text>]),
+            <Button
+              key={`${BAND_KEY_MARK_PREFIX}${notch.rowId}`}
+              plain
+              dimColor={!notch.isCurrent}
+              label={notch.glyph}
+              onPress={() => jumpToMark($, notch.rowId)}
+            />,
+          ])}
+        </Box>
         <Text> </Text>
         <Button key={BAND_KEY_NEXT} plain label={GLYPH_NEXT} action={NEXT_MARK_ACTION} onPress={() => hopMark($, HOP_NEWER)} />
-        <Box flexGrow={1} flexShrink={1}>
+        <Box flexGrow={1} flexShrink={1} minWidth={0}>
           <Text dimColor wrap="truncate-end"> {model.caption}</Text>
         </Box>
         <Button key={BAND_KEY_MODE} plain label={MODE_GLYPHS[mode]} action={TOGGLE_MODE_ACTION} onPress={() => toggleMode($)} />

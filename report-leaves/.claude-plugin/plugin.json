@@ -1,6 +1,6 @@
 {
   "name": "report-leaves",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Hop between Claude's reports, or your own messages, like leaves on a timeline.",
   "types": "./types/index.d.ts",
   "author": {
