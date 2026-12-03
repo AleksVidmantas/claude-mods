@@ -1,10 +1,39 @@
-import type { On } from 'claude-code'
+import type { EngineInterface, On, RenderSurface } from 'claude-code'
 
-import { GLYPH_LEAF_CURRENT, LEAF_MARKER_LABEL } from '../constants'
-import { leafIndexOfRow, noteLeafVisibility } from '../leaves/record'
+import { COPY_BUTTON_KEY_PREFIX, COPY_BUTTON_LABEL, GLYPH_MARK_CURRENT, LEAF_MARKER_LABEL, LINE_BREAK } from '../constants'
+import { reportMarkdownOf } from '../leaves/report-text'
+import { noteMarkVisibility, ordinalOfRow } from '../leaves/rows'
+
+function lineCountOf(text: string): number {
+  return text.split(LINE_BREAK).length
+}
 
 /**
- * Marks each report in the transcript with a dim `◆ leaf N` line above it.
+ * Copies a report's raw markdown, the whole answer, and says so. When the
+ * answer cannot be found (not kept, not in the transcript), it copies the
+ * block the button sits on and says that it did.
+ */
+async function copyReportMarkdown(
+  $: EngineInterface,
+  rowId: string,
+  leafNumber: number,
+  blockText: string,
+  surface: RenderSurface,
+): Promise<void> {
+  const whole = await reportMarkdownOf($, rowId)
+  const text = whole ?? blockText
+  const copied = await $.ui.copy({ text, surface })
+  if (!copied.isCopied) {
+    $.ui.toast(`Could not copy leaf ${leafNumber}: ${copied.reason}`)
+    return
+  }
+  const what = whole === null ? 'this block only (the whole report was not found)' : 'markdown'
+  $.ui.toast(`Copied leaf ${leafNumber} ${what} (${lineCountOf(text)} lines)`)
+}
+
+/**
+ * Marks each report in the transcript with a dim `◆ leaf N` line above it,
+ * and a `⧉ copy markdown` button on that line.
  *
  * The block itself is always what the chain beneath draws (`await next(e)`),
  * so another mod that redraws reply blocks keeps working under the marker.
@@ -14,17 +43,28 @@ export function registerLeafMarker(on: On): void {
     if (e.props.isSummary === true) {
       return next(e)
     }
-    const leafIndex = await leafIndexOfRow($, e.requestId)
-    if (leafIndex === null) {
+    const place = await ordinalOfRow($, e.requestId, 'leaf')
+    if (place === null) {
       return next(e)
     }
-    noteLeafVisibility(e.requestId, e.props.onScreen)
-    const { Box, Text } = $.ui.resolve(e)
+    noteMarkVisibility(e.requestId, e.props.onScreen)
+    const { Box, Button, Text } = $.ui.resolve(e)
+    const { requestId } = e
+    const blockText = e.props.text
     return (
       <Box flexDirection="column">
-        <Text dimColor>
-          {GLYPH_LEAF_CURRENT} {LEAF_MARKER_LABEL} {leafIndex + 1}
-        </Text>
+        <Box flexDirection="row">
+          <Text dimColor>
+            {GLYPH_MARK_CURRENT} {LEAF_MARKER_LABEL} {place.ordinal}{' '}
+          </Text>
+          <Button
+            key={`${COPY_BUTTON_KEY_PREFIX}${requestId}`}
+            plain
+            dimColor
+            label={COPY_BUTTON_LABEL}
+            onPress={press => copyReportMarkdown($, requestId, place.ordinal, blockText, press.surface)}
+          />
+        </Box>
         {await next(e)}
       </Box>
     )

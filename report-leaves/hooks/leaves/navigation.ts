@@ -1,68 +1,62 @@
 import type { EngineInterface } from 'claude-code'
 
-import type { Leaf } from '../../types'
-import { readCursor, readLeaves, setCursor, visibleLeafRequestIds } from './state'
+import type { Mark, MarkKind } from '../../types'
+import { MARK_NOUNS } from '../constants'
+import { hopTarget, indexOfRow, ordinalOf, resolvePosition } from './position'
+import type { HopDirection } from './position'
+import { readCursor, readMarks, readMode, setCursor, updateMode, visibleMarkRowIds } from './state'
 
-/** Hop direction through the leaves, as an index step: older or newer. */
-export type HopDirection = -1 | 1
-export const HOP_OLDER: HopDirection = -1
-export const HOP_NEWER: HopDirection = 1
-
-/** The leaf the person is "at": the last hopped-to while shown, else the newest shown. */
-function currentIndex(leaves: readonly Leaf[], cursor: number | null): number | null {
-  const isShown = (index: number): boolean => {
-    const rowId = leaves[index]?.rowId
-    return rowId !== undefined && visibleLeafRequestIds.has(rowId)
+/** "leaf 3", "input 12": a mark as the person counts it. */
+function nameOf(marks: readonly Mark[], index: number): string {
+  const mark = marks[index]
+  const ordinal = ordinalOf(marks, index)
+  if (mark === undefined || ordinal === null) {
+    return 'mark'
   }
-  if (cursor !== null && isShown(cursor)) {
-    return cursor
-  }
-  for (let index = leaves.length - 1; index >= 0; index -= 1) {
-    if (isShown(index)) {
-      return index
-    }
-  }
-  return cursor
+  return `${MARK_NOUNS[mark.kind].one} ${ordinal.ordinal}`
 }
 
-/** Scrolls the transcript so leaf `index` opens at the top of the window. */
-export async function jumpToLeaf($: EngineInterface, index: number): Promise<void> {
-  const leaves = await readLeaves($)
-  const leaf = leaves[index]
-  if (leaf === undefined) {
+/** Scrolls the transcript so the mark at `rowId` opens at the top of the window. */
+export async function jumpToMark($: EngineInterface, rowId: string): Promise<void> {
+  const marks = await readMarks($)
+  const index = indexOfRow(marks, rowId)
+  if (index === null) {
     return
   }
   // A row's requestId is its transcript uuid, so a row never drawn is still addressable.
-  const result = await $.ui.scroll({ to: { requestId: leaf.rowId }, block: 'start' })
+  const result = await $.ui.scroll({ to: { requestId: rowId }, block: 'start' })
   if (result.deny !== undefined) {
-    $.ui.toast(`Could not jump to leaf ${index + 1}: ${result.deny}`)
+    $.ui.toast(`Could not jump to ${nameOf(marks, index)}: ${result.deny}`)
     return
   }
-  await setCursor($, index)
+  await setCursor($, rowId)
 }
 
-/** One hop older or newer from where the person is. */
-export async function hopLeaf($: EngineInterface, direction: HopDirection): Promise<void> {
-  const leaves = await readLeaves($)
-  if (leaves.length === 0) {
-    $.ui.toast('No leaves yet.')
+/** One hop older or newer, among the current mode's marks, from where the person is. */
+export async function hopMark($: EngineInterface, direction: HopDirection): Promise<void> {
+  const [marks, mode, cursor] = await Promise.all([readMarks($), readMode($), readCursor($)])
+  const nouns = MARK_NOUNS[mode]
+  if (!marks.some(mark => mark.kind === mode)) {
+    $.ui.toast(`No ${nouns.many} yet.`)
     return
   }
-  const current = currentIndex(leaves, await readCursor($))
-  // Not at any leaf means following the live end: older lands on the newest.
-  const isAtLiveEnd = current === null
-  if (isAtLiveEnd && direction === HOP_NEWER) {
-    $.ui.toast('Already at the newest leaf.')
+  const position = resolvePosition(marks, mode, cursor, visibleMarkRowIds)
+  const outcome = hopTarget(marks, mode, position, direction)
+  if (outcome.kind === 'edge') {
+    $.ui.toast(`Already at the ${outcome.edge} ${nouns.one}.`)
     return
   }
-  const target = isAtLiveEnd ? leaves.length - 1 : current + direction
-  if (target >= leaves.length) {
-    $.ui.toast('Already at the newest leaf.')
-    return
+  const target = marks[outcome.index]
+  if (target !== undefined) {
+    await jumpToMark($, target.rowId)
   }
-  if (target < 0) {
-    $.ui.toast('Already at the oldest leaf.')
-    return
-  }
-  await jumpToLeaf($, target)
+}
+
+function otherMode(mode: MarkKind): MarkKind {
+  return mode === 'leaf' ? 'input' : 'leaf'
+}
+
+/** Swaps the band's mode. It never scrolls: the next hop goes on from where the person is. */
+export async function toggleMode($: EngineInterface): Promise<void> {
+  await updateMode($, otherMode)
 }

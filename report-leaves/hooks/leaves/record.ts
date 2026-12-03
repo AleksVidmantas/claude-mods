@@ -1,9 +1,11 @@
 import type { EngineInterface, On } from 'claude-code'
 
-import type { Leaf } from '../../types'
-import { MAX_LEAVES } from '../constants'
-import { isReport, makeLeaf } from './classify'
-import { appendLeaf, readLeaves, setCursor, visibleLeafRequestIds } from './state'
+import { MAX_MARKS } from '../constants'
+import { isReport, makeInputMark, makeReportMark } from './classify'
+import { humanInputTextOfAppend } from './human-input'
+import type { AppendedRow } from './human-input'
+import { rememberReportMarkdown } from './report-text'
+import { appendMark, setCursor } from './state'
 
 const BLOCK_TEXT = 'text'
 const BLOCK_TOOL_USE = 'tool_use'
@@ -41,12 +43,23 @@ function trackAnswerRow(door: string, uuid: string, content: unknown): void {
   }
 }
 
+/** Records a message the person just sent as an input mark; they are at the live end again. */
+async function recordInputIfHuman($: EngineInterface, row: AppendedRow, uuid: string): Promise<void> {
+  const text = humanInputTextOfAppend(row)
+  if (text === null) {
+    return
+  }
+  await appendMark($, makeInputMark(uuid, text), MAX_MARKS)
+  await setCursor($, null)
+}
+
 /**
- * Follows main-loop rows so `turn.complete` knows the answer's row. This hook
- * sits on every stored row, so it only observes after `next` and swallows its
- * own errors: a leaf may be missed, a row is never held up.
+ * Follows main-loop rows: where the answer begins, so `turn.complete` knows
+ * the report's row, and each message the person sends. This hook sits on every
+ * stored row, so it only observes after `next` and swallows its own errors: a
+ * mark may be missed, a row is never held up.
  */
-function registerAnswerRowTracker(on: On): void {
+function registerRowFollower(on: On): void {
   on('session.append', async ($, e, next) => {
     const result = await next(e)
     if (e.agentId !== undefined) {
@@ -57,13 +70,15 @@ function registerAnswerRowTracker(on: On): void {
     } catch {
       answerRowId = null
     }
+    // Not awaited: the row's dispatch does not wait on the mod's state write.
+    void recordInputIfHuman($, e, e.uuid).catch(() => undefined)
     return result
   }).catch(($, e, next) => next(e))
 }
 
-/** Records each main-loop turn whose final answer reads as a report. */
-export function registerLeafRecorder(on: On): void {
-  registerAnswerRowTracker(on)
+/** Records each main-loop turn whose final answer reads as a report, and each message the person sends. */
+export function registerMarkRecorder(on: On): void {
+  registerRowFollower(on)
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
     const rowId = answerRowId
@@ -72,30 +87,12 @@ export function registerLeafRecorder(on: On): void {
     if (!isMainLoopAnswer || rowId === null || !isReport(e.answer)) {
       return result
     }
-    await appendLeaf($, makeLeaf(rowId, e.answer), MAX_LEAVES)
+    rememberReportMarkdown(rowId, e.answer)
+    await appendMark($, makeReportMark(rowId, e.answer), MAX_MARKS)
     // A new report means the person is back at the live end.
     await setCursor($, null)
     // The report's row was drawn before its turn ended: draw it again to mark it.
     $.ui.invalidate('ui.render')
     return result
   })
-}
-
-/** The index of the leaf a drawn row is, by its requestId (its transcript uuid). */
-export async function leafIndexOfRow($: EngineInterface, requestId: string): Promise<number | null> {
-  const leaves: Leaf[] = await readLeaves($)
-  const index = leaves.findIndex(leaf => leaf.rowId === requestId)
-  return index < 0 ? null : index
-}
-
-/** Keeps the viewport's view of a leaf row current, from the row's `onScreen`. */
-export function noteLeafVisibility(requestId: string, onScreen: unknown): void {
-  if (onScreen === undefined) {
-    return
-  }
-  if (onScreen === null) {
-    visibleLeafRequestIds.delete(requestId)
-    return
-  }
-  visibleLeafRequestIds.add(requestId)
 }

@@ -10,7 +10,7 @@
     {
       "name": "report-leaves",
       "source": "./report-leaves",
-      "description": "Hop between Claude's report messages like leaves on a timeline."
+      "description": "Hop between Claude's reports, or your own messages, like leaves on a timeline."
     },
     {
       "name": "wsl-paths",

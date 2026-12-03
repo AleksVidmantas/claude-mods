@@ -1,64 +1,93 @@
 import type { On } from 'claude-code'
 
-import type { Leaf } from '../../types'
+import type { Mark, MarkKind } from '../../types'
 import {
-  BAND_KEY_LEAF_PREFIX,
+  BAND_KEY_MARK_PREFIX,
+  BAND_KEY_MODE,
   BAND_KEY_NEXT,
   BAND_KEY_PREV,
   BAND_RESERVED_COLUMNS,
-  GLYPH_LEAF,
-  GLYPH_LEAF_CURRENT,
+  GLYPH_MARK,
+  GLYPH_MARK_CURRENT,
   GLYPH_NEXT,
   GLYPH_PREV,
-  NEXT_LEAF_ACTION,
-  PREV_LEAF_ACTION,
+  MARK_NOUNS,
+  MODE_GLYPHS,
+  NEXT_MARK_ACTION,
+  PREV_MARK_ACTION,
+  TOGGLE_MODE_ACTION,
 } from '../constants'
-import { HOP_NEWER, HOP_OLDER, hopLeaf, jumpToLeaf } from './navigation'
-import { readCursor, readLeaves } from './state'
+import { hopMark, jumpToMark, toggleMode } from './navigation'
+import { HOP_NEWER, HOP_OLDER, anchorInKind, indexOfRow, indicesOfKind, ordinalOf } from './position'
+import { readCursor, readMarks, readMode } from './state'
 
-/** The leaf indices whose notches fit, kept around the cursor (else the newest). */
-export function notchWindow(count: number, cursor: number | null, bodyColumns: number): number[] {
+/** The places (in the mode's own list) whose notches fit, kept around `anchor` (else the newest). */
+export function notchWindow(count: number, anchor: number | null, bodyColumns: number): number[] {
   const room = Math.max(1, bodyColumns - BAND_RESERVED_COLUMNS)
   const shown = Math.min(count, room)
-  const anchor = cursor ?? count - 1
-  const start = Math.min(Math.max(0, anchor - Math.floor(shown / 2)), count - shown)
+  const centre = anchor ?? count - 1
+  const start = Math.min(Math.max(0, centre - Math.floor(shown / 2)), count - shown)
   return Array.from({ length: shown }, (_unused, offset) => start + offset)
 }
 
-function captionOf(leaves: readonly Leaf[], cursor: number | null): string {
-  if (cursor === null) {
-    const noun = leaves.length === 1 ? 'leaf' : 'leaves'
-    return `${leaves.length} ${noun} · ctrl+↑ to hop back`
+/**
+ * The words after the notches: where the person is, in the mode's terms.
+ * At the live end, a count and the hint; at a mark of the mode, its place and
+ * title; at a mark of the other mode, that mark under its own glyph.
+ */
+export function captionOf(marks: readonly Mark[], mode: MarkKind, cursor: number | null): string {
+  const nouns = MARK_NOUNS[mode]
+  const count = indicesOfKind(marks, mode).length
+  const at = cursor === null ? undefined : marks[cursor]
+  const ordinal = cursor === null ? null : ordinalOf(marks, cursor)
+  if (at === undefined || ordinal === null) {
+    if (count === 0) {
+      return `no ${nouns.many} yet`
+    }
+    return `${count} ${count === 1 ? nouns.one : nouns.many} · ctrl+↑ to hop back`
   }
-  return `${cursor + 1}/${leaves.length} ${leaves[cursor]?.title ?? ''}`
+  const place = `${ordinal.ordinal}/${ordinal.count} ${at.title}`
+  return at.kind === mode ? place : `at ${MODE_GLYPHS[at.kind]} ${place}`
 }
 
-/** One row above the prompt: a notch per report, click one to jump to it. */
-export function registerLeafBand(on: On): void {
+/**
+ * One row above the prompt: a notch per mark of the current mode (click one
+ * to jump to it), the hop arrows, where the person is, and at the right end
+ * the mode button (🍃 leaves / ✎ inputs), just left of the engine's `[-]`.
+ */
+export function registerMarkBand(on: On): void {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    const leaves = await readLeaves($)
-    if (e.props.hasSurvey || leaves.length === 0) {
+    const marks = await readMarks($)
+    if (e.props.hasSurvey || marks.length === 0) {
       return next(e)
     }
-    const cursor = await readCursor($)
+    const [cursorRowId, mode] = await Promise.all([readCursor($), readMode($)])
+    const cursor = indexOfRow(marks, cursorRowId)
     const { Box, Button, Text } = $.ui.resolve(e)
-    const notches = notchWindow(leaves.length, cursor, e.props.bodyColumns)
+    const modeIndices = indicesOfKind(marks, mode)
+    const notchMarks = notchWindow(modeIndices.length, anchorInKind(marks, mode, cursor), e.props.bodyColumns)
+      .map(place => marks[modeIndices[place] ?? -1])
+      .filter((mark): mark is Mark => mark !== undefined)
 
     return (
-      <Box>
-        <Button key={BAND_KEY_PREV} plain label={GLYPH_PREV} action={PREV_LEAF_ACTION} onPress={() => hopLeaf($, HOP_OLDER)} />
+      <Box flexDirection="row" width={e.props.bodyColumns}>
+        <Button key={BAND_KEY_PREV} plain label={GLYPH_PREV} action={PREV_MARK_ACTION} onPress={() => hopMark($, HOP_OLDER)} />
         <Text> </Text>
-        {notches.map(index => (
+        {notchMarks.map(mark => (
           <Button
-            key={`${BAND_KEY_LEAF_PREFIX}${leaves[index]?.rowId ?? index}`}
+            key={`${BAND_KEY_MARK_PREFIX}${mark.rowId}`}
             plain
-            label={index === cursor ? GLYPH_LEAF_CURRENT : GLYPH_LEAF}
-            onPress={() => jumpToLeaf($, index)}
+            label={mark.rowId === cursorRowId ? GLYPH_MARK_CURRENT : GLYPH_MARK}
+            onPress={() => jumpToMark($, mark.rowId)}
           />
         ))}
         <Text> </Text>
-        <Button key={BAND_KEY_NEXT} plain label={GLYPH_NEXT} action={NEXT_LEAF_ACTION} onPress={() => hopLeaf($, HOP_NEWER)} />
-        <Text dimColor wrap="truncate-end"> {captionOf(leaves, cursor)}</Text>
+        <Button key={BAND_KEY_NEXT} plain label={GLYPH_NEXT} action={NEXT_MARK_ACTION} onPress={() => hopMark($, HOP_NEWER)} />
+        <Box flexGrow={1} flexShrink={1}>
+          <Text dimColor wrap="truncate-end"> {captionOf(marks, mode, cursor)}</Text>
+        </Box>
+        <Text> </Text>
+        <Button key={BAND_KEY_MODE} plain label={MODE_GLYPHS[mode]} action={TOGGLE_MODE_ACTION} onPress={() => toggleMode($)} />
       </Box>
     )
   })

@@ -4,7 +4,7 @@ Mods for [Claude Code](https://claude.com/claude-code). Each mod is a self-conta
 
 | Mod | What it does |
 | --- | --- |
-| [report-leaves](report-leaves/) | Hop between Claude's report messages like leaves on a timeline. |
+| [report-leaves](report-leaves/) | Hop between Claude's reports, or your own messages, like leaves on a timeline. |
 | [wsl-paths](wsl-paths/) | Under each line of a reply that names a WSL path, a dim note with its Windows form. |
 | [md-tool-results](md-tool-results/) | Tool results that are Markdown drawn formatted, with a button to copy the raw text. |
 

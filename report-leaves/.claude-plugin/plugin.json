@@ -1,7 +1,7 @@
 {
   "name": "report-leaves",
-  "version": "0.1.0",
-  "description": "Hop between Claude's report messages like leaves on a timeline.",
+  "version": "0.2.0",
+  "description": "Hop between Claude's reports, or your own messages, like leaves on a timeline.",
   "types": "./types/index.d.ts",
   "author": {
     "name": "Aleks Vidmantas"
