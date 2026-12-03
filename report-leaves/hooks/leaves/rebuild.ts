@@ -2,7 +2,8 @@ import type { EngineInterface, On } from 'claude-code'
 
 import { MAX_MARKS } from '../constants'
 import { replaceReportMarkdown } from './report-text'
-import { replaceMarks, setCursor } from './state'
+import { publishViewTop } from './publish'
+import { replaceMarks } from './state'
 import { TranscriptMarkScanner } from './transcript'
 import { forEachLine, transcriptPathOf } from './transcript-file'
 
@@ -17,7 +18,7 @@ export async function rebuildMarks($: EngineInterface): Promise<void> {
   const { marks, reportMarkdown } = scanner.finish()
   replaceReportMarkdown(reportMarkdown)
   await replaceMarks($, marks.slice(-MAX_MARKS))
-  await setCursor($, null)
+  await publishViewTop($)
   $.ui.invalidate('ui.render')
 }
 

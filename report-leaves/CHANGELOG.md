@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 (2026-12-02)
+
+- The band follows the viewport: the current notch and the caption track scrolling, not only hops. ‹ › hop relative to the viewport's top edge; the stored cursor is gone, so nothing can disagree with what is on screen. The rules are in the README ("How the band follows you").
+- Each mode has its own notches (🍃 `◇ ◆`, ✏️ `○ ●`), joined as a timeline; the current one is drawn bright, the rest dim. A swap now visibly swaps the timeline.
+- Inputs mode glyph is ✏️.
+- Fixed: a report written this session with thinking before its text got no `◆ leaf N` marker. The engine draws such a reply block by block under ids derived from the row uuid; markers now match those ids as the engine's own scroll lookup does.
+
 ## 0.2.0 (2026-12-02)
 
 - Two band modes: 🍃 leaves (Claude's reports, as before) and ✎ inputs (your own messages: typed or queued prompts, and messages typed while Claude worked). Swap with the mode button at the right end of the band, or ctrl+shift+i / alt+i once bound.

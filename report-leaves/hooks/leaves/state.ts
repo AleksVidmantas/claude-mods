@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { Mark, MarkKind } from '../../types'
+import type { Mark, MarkKind, StoredViewTop } from '../../types'
 import { DEFAULT_MODE } from '../constants'
 
 // The plugin name is spelled out in each atom reference, not taken from
@@ -15,25 +15,20 @@ const marksAtom = atom({ plugin: 'report-leaves', key: 'marks' } as const, [] as
 })
 
 /**
- * The rowId of the mark the person last hopped to, of either kind: a position
- * in transcript order, so a hop in the other mode goes on from it. Null when
- * following the live end.
+ * Where the viewport's top edge is, as the band last heard it: the rowId of
+ * the newest mark starting at or above it (null: above every mark) and
+ * whether that mark starts exactly there. Null when nothing is known yet.
+ * Written from a timer after rows report `onScreen`, read by the band, so the
+ * band follows scrolling; hops read the live tracker instead.
  */
-const cursorAtom = atom({ plugin: 'report-leaves', key: 'cursor' } as const, null as string | null, {
-  shape: 'cursor-2',
+const viewTopAtom = atom({ plugin: 'report-leaves', key: 'viewTop' } as const, null as StoredViewTop | null, {
+  shape: 'view-top-1',
 })
 
 /** Which kind of mark the band steps through. */
 const modeAtom = atom({ plugin: 'report-leaves', key: 'mode' } as const, DEFAULT_MODE, {
   shape: 'mode-1',
 })
-
-/**
- * Which marks' rows the transcript viewport shows now, by requestId. Kept in
- * the module, not `$.state`: render hooks observe it and must not write state.
- * A reload starts it empty, which only costs the first hop its start point.
- */
-export const visibleMarkRowIds: Set<string> = new Set()
 
 // ── Accessors: every read and write of this mod's `$.state` goes through here,
 // since the engine's state scan wants each atom used in the file declaring it.
@@ -52,12 +47,12 @@ export async function appendMark($: EngineInterface, mark: Mark, limit: number):
   await update($, marksAtom, marks => [...marks, mark].slice(-limit))
 }
 
-export function readCursor($: EngineInterface): Promise<string | null> {
-  return read($, cursorAtom)
+export function readViewTop($: EngineInterface): Promise<StoredViewTop | null> {
+  return read($, viewTopAtom)
 }
 
-export async function setCursor($: EngineInterface, rowId: string | null): Promise<void> {
-  await update($, cursorAtom, () => rowId)
+export async function setViewTop($: EngineInterface, top: StoredViewTop | null): Promise<void> {
+  await update($, viewTopAtom, () => top)
 }
 
 export function readMode($: EngineInterface): Promise<MarkKind> {

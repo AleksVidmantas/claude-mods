@@ -26,15 +26,27 @@ export const INPUT_TITLE_WITHOUT_TEXT = '(no text)'
 export const DEFAULT_MODE: MarkKind = 'leaf'
 
 /**
- * Each mode's glyph, drawn as the band's mode button. 🍃 is a default-emoji
- * code point, two columns on every terminal. The input glyph is ✎ (U+270E),
- * one column everywhere: ✏️ is U+270F plus VS16, which some terminals draw in
- * one column and others in two, so the band's right end would jitter or smear.
+ * Each mode's glyph, drawn as the band's mode button. A mod cannot set how
+ * wide a terminal draws a glyph; it only picks glyphs and lays out around
+ * them. 🍃 is a default-emoji code point, two columns everywhere. ✏️ is U+270F
+ * plus VS16: Claude Code lays it out as two columns and current Windows
+ * Terminal draws it in two, but a terminal that draws it in one would shift
+ * what follows it on the row by a column. The band ends the row with a blank
+ * after the button so that shift lands on a blank, not on text.
  */
 export const MODE_GLYPHS: Readonly<Record<MarkKind, string>> = {
   leaf: '🍃',
-  input: '✎',
+  input: '✏️',
 }
+
+/** Each mode's notch glyphs, so a mode swap visibly swaps the timeline. */
+export const NOTCH_GLYPHS: Readonly<Record<MarkKind, { readonly mark: string; readonly current: string }>> = {
+  leaf: { mark: '◇', current: '◆' },
+  input: { mark: '○', current: '●' },
+}
+
+/** Drawn dim between two notches, so they read as one timeline. */
+export const NOTCH_CONNECTOR = '─'
 
 /** Each kind's noun, singular and plural, for the caption and toasts. */
 export const MARK_NOUNS: Readonly<Record<MarkKind, { readonly one: string; readonly many: string }>> = {
@@ -59,13 +71,22 @@ export const BAND_KEY_NEXT = 'mark-next'
 export const BAND_KEY_MODE = 'mode-toggle'
 export const BAND_KEY_MARK_PREFIX = 'mark-'
 
-export const GLYPH_MARK = '◇'
-export const GLYPH_MARK_CURRENT = '◆'
+/** The glyph of the `◆ leaf N` marker above each report. */
+export const GLYPH_LEAF_MARKER = '◆'
 export const GLYPH_PREV = '‹'
 export const GLYPH_NEXT = '›'
 
-/** Columns the band reserves for its arrows, counter, title and mode button. */
-export const BAND_RESERVED_COLUMNS = 28
+/** Columns the band reserves for its arrows, caption and mode button. */
+export const BAND_RESERVED_COLUMNS = 30
+/** Columns one notch takes: its glyph and the connector before it. */
+export const NOTCH_COLUMNS = 2
+
+// ── Viewport ────────────────────────────────────────────────────────────────
+
+/** How long after rows report a scroll the band is told: one redraw per burst of reports. */
+export const VIEWPORT_SETTLE_MS = 120
+/** A publish still waiting after this many settle times was never run (a refused timer). */
+export const PENDING_PUBLISH_STALE_FACTOR = 20
 
 // ── Transcript marker ───────────────────────────────────────────────────────
 

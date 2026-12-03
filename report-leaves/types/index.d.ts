@@ -18,13 +18,20 @@ export type Mark = {
   title: string
 }
 
+/**
+ * Where the viewport's top edge is among the marks: `rowId`, the newest mark
+ * starting at or above it (null: above every mark); `isAtStart`, whether that
+ * mark starts exactly at the top (a hop just put it there).
+ */
+export type StoredViewTop = { rowId: string | null; isAtStart: boolean }
+
 declare module 'claude-code' {
   interface PluginState {
     'report-leaves': {
       /** Every mark of the session, both kinds, in transcript order. */
       marks: Shaped<Mark[]>
-      /** The rowId of the mark last hopped to; null when following the live end. */
-      cursor: Shaped<string | null>
+      /** Where the viewport's top edge is; null until a mark row reports. */
+      viewTop: Shaped<StoredViewTop | null>
       /** Which kind of mark the band steps through. */
       mode: Shaped<MarkKind>
     }

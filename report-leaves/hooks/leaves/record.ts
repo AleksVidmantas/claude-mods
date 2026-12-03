@@ -5,7 +5,7 @@ import { isReport, makeInputMark, makeReportMark } from './classify'
 import { humanInputTextOfAppend } from './human-input'
 import type { AppendedRow } from './human-input'
 import { rememberReportMarkdown } from './report-text'
-import { appendMark, setCursor } from './state'
+import { appendMark } from './state'
 
 const BLOCK_TEXT = 'text'
 const BLOCK_TOOL_USE = 'tool_use'
@@ -43,14 +43,13 @@ function trackAnswerRow(door: string, uuid: string, content: unknown): void {
   }
 }
 
-/** Records a message the person just sent as an input mark; they are at the live end again. */
+/** Records a message the person just sent as an input mark. */
 async function recordInputIfHuman($: EngineInterface, row: AppendedRow, uuid: string): Promise<void> {
   const text = humanInputTextOfAppend(row)
   if (text === null) {
     return
   }
   await appendMark($, makeInputMark(uuid, text), MAX_MARKS)
-  await setCursor($, null)
 }
 
 /**
@@ -89,8 +88,6 @@ export function registerMarkRecorder(on: On): void {
     }
     rememberReportMarkdown(rowId, e.answer)
     await appendMark($, makeReportMark(rowId, e.answer), MAX_MARKS)
-    // A new report means the person is back at the live end.
-    await setCursor($, null)
     // The report's row was drawn before its turn ended: draw it again to mark it.
     $.ui.invalidate('ui.render')
     return result

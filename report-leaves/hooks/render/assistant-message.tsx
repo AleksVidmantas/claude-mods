@@ -1,8 +1,8 @@
 import type { EngineInterface, On, RenderSurface } from 'claude-code'
 
-import { COPY_BUTTON_KEY_PREFIX, COPY_BUTTON_LABEL, GLYPH_MARK_CURRENT, LEAF_MARKER_LABEL, LINE_BREAK } from '../constants'
+import { COPY_BUTTON_KEY_PREFIX, COPY_BUTTON_LABEL, GLYPH_LEAF_MARKER, LEAF_MARKER_LABEL, LINE_BREAK } from '../constants'
 import { reportMarkdownOf } from '../leaves/report-text'
-import { noteMarkVisibility, ordinalOfRow } from '../leaves/rows'
+import { markOfDrawnRow, noteMarkView } from '../leaves/rows'
 
 function lineCountOf(text: string): number {
   return text.split(LINE_BREAK).length
@@ -35,6 +35,10 @@ async function copyReportMarkdown(
  * Marks each report in the transcript with a dim `◆ leaf N` line above it,
  * and a `⧉ copy markdown` button on that line.
  *
+ * A row is matched to its leaf by its transcript uuid, or by the id the
+ * engine derives from it when it draws a message block by block (a reply
+ * streamed this session as thinking + text): see `row-identity.ts`.
+ *
  * The block itself is always what the chain beneath draws (`await next(e)`),
  * so another mod that redraws reply blocks keeps working under the marker.
  */
@@ -43,26 +47,26 @@ export function registerLeafMarker(on: On): void {
     if (e.props.isSummary === true) {
       return next(e)
     }
-    const place = await ordinalOfRow($, e.requestId, 'leaf')
-    if (place === null) {
+    const drawn = await markOfDrawnRow($, e.requestId, 'leaf')
+    if (drawn === null) {
       return next(e)
     }
-    noteMarkVisibility(e.requestId, e.props.onScreen)
+    const { mark, place } = drawn
+    noteMarkView($, mark.rowId, e.props.onScreen)
     const { Box, Button, Text } = $.ui.resolve(e)
-    const { requestId } = e
     const blockText = e.props.text
     return (
       <Box flexDirection="column">
         <Box flexDirection="row">
           <Text dimColor>
-            {GLYPH_MARK_CURRENT} {LEAF_MARKER_LABEL} {place.ordinal}{' '}
+            {GLYPH_LEAF_MARKER} {LEAF_MARKER_LABEL} {place.ordinal}{' '}
           </Text>
           <Button
-            key={`${COPY_BUTTON_KEY_PREFIX}${requestId}`}
+            key={`${COPY_BUTTON_KEY_PREFIX}${mark.rowId}`}
             plain
             dimColor
             label={COPY_BUTTON_LABEL}
-            onPress={press => copyReportMarkdown($, requestId, place.ordinal, blockText, press.surface)}
+            onPress={press => copyReportMarkdown($, mark.rowId, place.ordinal, blockText, press.surface)}
           />
         </Box>
         {await next(e)}
